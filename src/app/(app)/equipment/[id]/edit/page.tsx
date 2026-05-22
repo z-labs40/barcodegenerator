@@ -1,9 +1,5 @@
-'use client';
+import EditEquipmentPage from '@/components/pages/EditEquipmentPage';
 
-import { use } from 'react';
-import EquipmentForm from '@/components/EquipmentForm';
-
-export default function EditEquipmentPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  return <EquipmentForm equipmentId={id} />;
+export default function Page(props: any) {
+  return <EditEquipmentPage {...props} />;
 }

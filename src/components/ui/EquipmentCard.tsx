@@ -4,7 +4,7 @@ import { Equipment } from '@/lib/types';
 import { STATUS_COLORS, STATUS_LABELS } from '@/lib/store';
 import Link from 'next/link';
 import { Calendar, MapPin, Wrench, Eye } from 'lucide-react';
-import BarcodeDisplay from './BarcodeDisplay';
+import BarcodeDisplay from '@/components/ui/BarcodeDisplay';
 
 interface Props { equipment: Equipment; }
 

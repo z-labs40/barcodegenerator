@@ -1,5 +1,5 @@
-import EquipmentForm from '@/components/EquipmentForm';
+import NewEquipmentPage from '@/components/pages/NewEquipmentPage';
 
-export default function NewEquipmentPage() {
-  return <EquipmentForm />;
+export default function Page(props: any) {
+  return <NewEquipmentPage {...props} />;
 }
