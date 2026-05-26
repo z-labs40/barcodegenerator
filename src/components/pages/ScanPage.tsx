@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { BrowserMultiFormatReader, DecodeHintType, BarcodeFormat } from '@zxing/library';
 import { getEquipmentById } from '@/lib/store';
+import { Equipment } from '@/lib/types';
 import { Camera, ScanLine, CheckCircle, XCircle, RefreshCcw } from 'lucide-react';
 
 type ScanState = 'idle' | 'scanning' | 'found' | 'not_found' | 'error';
@@ -15,7 +16,7 @@ export default function ScannerPage() {
 
   const [state,     setState]  = useState<ScanState>('idle');
   const [result,    setResult] = useState('');
-  const [equipment, setEquip]  = useState<ReturnType<typeof getEquipmentById>>(null);
+  const [equipment, setEquip]  = useState<Equipment | null>(null);
   const [devices,   setDevices] = useState<MediaDeviceInfo[]>([]);
   const [devIdx,    setDevIdx]  = useState(0);
 
@@ -47,13 +48,14 @@ export default function ScannerPage() {
       await reader.decodeFromVideoDevice(
         deviceId ?? undefined,
         videoRef.current!,
-        (res) => {
+        async (res) => {
           if (!res) return;
           const text  = res.getText();
           setResult(text);
           const match = text.match(/EQ-\d+/);
           const id    = match ? match[0] : text;
-          const eq    = getEquipmentById(id);
+
+          const eq = await getEquipmentById(id);
 
           if (eq) {
             setState('found');
@@ -74,6 +76,14 @@ export default function ScannerPage() {
   useEffect(() => () => stopCamera(), [stopCamera]);
 
   const reset = () => { stopCamera(); setState('idle'); setResult(''); setEquip(null); };
+
+  const handleManualLookup = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const val = (e.currentTarget.elements.namedItem('mid') as HTMLInputElement).value.trim();
+    const eq  = await getEquipmentById(val);
+    if (eq) router.push(`/equipment/${eq.id}`);
+    else alert('Equipment not found: ' + val);
+  };
 
   return (
     <div className="max-w-lg mx-auto flex flex-col gap-6 fade-in">
@@ -170,13 +180,7 @@ export default function ScannerPage() {
 
       <div className="glass rounded-2xl p-4 flex flex-col gap-3">
         <p className="text-sm font-medium text-slate-400">Manual Lookup</p>
-        <form className="flex gap-2" onSubmit={e => {
-          e.preventDefault();
-          const val = (e.currentTarget.elements.namedItem('mid') as HTMLInputElement).value.trim();
-          const eq  = getEquipmentById(val);
-          if (eq) router.push(`/equipment/${eq.id}`);
-          else alert('Equipment not found: ' + val);
-        }}>
+        <form className="flex gap-2" onSubmit={handleManualLookup}>
           <input id="manual-id" name="mid" type="text" placeholder="Enter ID e.g. EQ-001"
             className="flex-1 px-3 py-2 rounded-xl bg-slate-800/60 border border-white/8 text-white text-sm placeholder:text-slate-600 focus:border-blue-500/50 transition-all" />
           <button type="submit"

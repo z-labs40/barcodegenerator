@@ -27,10 +27,13 @@ export default function EquipmentDetailPage({ params }: { params: Promise<{ id: 
   const [confirm,  setConfirm]    = useState(false);
 
   useEffect(() => {
-    const eq = getEquipmentById(id);
-    if (!eq) { router.replace(user ? '/equipment' : '/scan'); return; }
-    setEquipment(eq);
-    setRepairs(getRepairsByEquipment(id));
+    (async () => {
+      const eq = await getEquipmentById(id);
+      if (!eq) { router.replace(user ? '/equipment' : '/scan'); return; }
+      setEquipment(eq);
+      const rp = await getRepairsByEquipment(id);
+      setRepairs(rp);
+    })();
   }, [id, router, user]);
 
   if (!equipment) return (
@@ -46,8 +49,7 @@ export default function EquipmentDetailPage({ params }: { params: Promise<{ id: 
   const handleDelete = async () => {
     if (!confirm) { setConfirm(true); return; }
     setDeleting(true);
-    await new Promise(r => setTimeout(r, 400));
-    deleteEquipment(id);
+    await deleteEquipment(id);
     router.push('/equipment');
   };
 

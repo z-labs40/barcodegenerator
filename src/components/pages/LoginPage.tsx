@@ -18,13 +18,12 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setLoading(true);
-    await new Promise(r => setTimeout(r, 600)); // simulate latency
-    const ok = login(username, password);
+    const ok = await login(username, password);
     setLoading(false);
     if (ok) {
       // Redirect based on role
       const is_admin = username.toLowerCase() === 'admin';
-      router.push(is_admin ? '/dashboard' : '/scan');
+      router.push(is_admin ? '/dashboard' : '/equipment');
     } else {
       setError('Invalid username or password');
     }
@@ -104,10 +103,7 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-6 pt-5 border-t border-white/5 text-center">
-            <p className="text-xs text-slate-600">Admin credentials</p>
-            <p className="text-xs text-slate-500 mt-1">
-              <span className="font-mono text-blue-400">admin</span> / <span className="font-mono text-blue-400">admin123</span>
-            </p>
+           
             
             <p className="text-sm text-slate-400 mt-5">
               Don't have a viewer account?{' '}

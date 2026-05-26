@@ -1,60 +1,85 @@
 'use client';
 
 import { User } from './types';
+import { apiFetch, saveToken, clearToken, getToken } from './api';
 
-const AUTH_KEY = 'lab_auth_token';
+const USER_KEY = 'lab_auth_user';
 
-const USERS_KEY = 'lab_users_db';
-
-function getUsers() {
-  if (typeof window === 'undefined') return [];
-  const stored = localStorage.getItem(USERS_KEY);
-  if (stored) return JSON.parse(stored);
-  
-  // Seed with default users if empty
-  const defaultUsers = [
-    { id: 'u1', username: 'admin', password: 'admin123', role: 'admin' },
-    { id: 'u2', username: 'viewer', password: 'viewer123', role: 'viewer' },
-  ];
-  localStorage.setItem(USERS_KEY, JSON.stringify(defaultUsers));
-  return defaultUsers;
+interface AuthResponse {
+  success: boolean;
+  token?: string;
+  user: User;
 }
 
-export function login(username: string, password: string): { user: User; token: string } | null {
-  const users = getUsers();
-  const found = users.find((u: any) => u.username === username && u.password === password);
-  if (!found) return null;
-  const user: User = { id: found.id, username: found.username, role: found.role as any };
-  // Simple base64 "token" — replace with real JWT in production
-  const token = btoa(JSON.stringify({ ...user, exp: Date.now() + 24 * 60 * 60 * 1000 }));
-  localStorage.setItem(AUTH_KEY, token);
-  return { user, token };
+export async function adminLogin(
+  username: string,
+  password: string
+): Promise<{ user: User; token: string } | null> {
+  try {
+    const res = await apiFetch<AuthResponse>('/auth/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    if (res.token) {
+      saveToken(res.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+    }
+    return res.token ? { user: res.user, token: res.token } : null;
+  } catch {
+    return null;
+  }
 }
 
-export function signup(username: string, password: string): { user: User; token: string } | null {
-  const users = getUsers();
-  if (users.some((u: any) => u.username === username)) return null; // Username exists
-  
-  const newUser = { id: `u${Date.now()}`, username, password, role: 'viewer' };
-  users.push(newUser);
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-  
-  return login(username, password);
+export async function viewerLogin(
+  username: string,
+  password: string
+): Promise<{ user: User; token: string } | null> {
+  try {
+    const res = await apiFetch<AuthResponse>('/auth/viewer/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    if (res.token) {
+      saveToken(res.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+    }
+    return res.token ? { user: res.user, token: res.token } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function viewerSignup(
+  username: string,
+  password: string
+): Promise<boolean> {
+  try {
+    const res = await apiFetch<AuthResponse>('/auth/viewer/signup', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function logout() {
-  localStorage.removeItem(AUTH_KEY);
+  clearToken();
+  if (typeof window !== 'undefined') localStorage.removeItem(USER_KEY);
 }
 
 export function getSession(): { user: User; token: string } | null {
   if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem(AUTH_KEY);
-  if (!token) return null;
+  const token = getToken();
+  const userRaw = localStorage.getItem(USER_KEY);
+  if (!token || !userRaw) return null;
   try {
-    const payload = JSON.parse(atob(token)) as User & { exp: number };
-    if (payload.exp < Date.now()) { logout(); return null; }
-    return { user: { id: payload.id, username: payload.username, role: payload.role }, token };
-  } catch { return null; }
+    const user = JSON.parse(userRaw) as User;
+    return { user, token };
+  } catch {
+    return null;
+  }
 }
 
 export function isAdmin(): boolean {

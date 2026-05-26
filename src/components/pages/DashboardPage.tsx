@@ -38,11 +38,12 @@ export default function DashboardPage() {
   const [pendingRepairs, setPending]      = useState(0);
 
   useEffect(() => {
-    const eq = getAllEquipment();
-    const rp = getAllRepairs();
-    setEquipment(eq);
-    setRepairCount(rp.length);
-    setPending(rp.filter(r => r.status !== 'completed').length);
+    (async () => {
+      const [eq, rp] = await Promise.all([getAllEquipment(), getAllRepairs()]);
+      setEquipment(eq);
+      setRepairCount(rp.length);
+      setPending(rp.filter(r => r.status !== 'completed').length);
+    })();
   }, []);
 
   const byStatus = (status: EquipmentStatus) => equipment.filter(e => e.status === status).length;

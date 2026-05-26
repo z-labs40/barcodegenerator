@@ -27,6 +27,12 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const inputCls = "w-full px-3 py-2.5 rounded-xl bg-slate-800/60 border border-white/8 text-white text-sm placeholder:text-slate-600 focus:border-blue-500/50 focus:bg-slate-800/80 transition-all";
 
+// Convert ISO date string "2023-11-01T00:00:00.000Z" → "2023-11-01" for <input type="date">
+function toDateInput(val: string | undefined): string {
+  if (!val) return '';
+  return val.split('T')[0];
+}
+
 export default function EquipmentForm({ equipmentId }: Props) {
   const router  = useRouter();
   const isEdit  = !!equipmentId;
@@ -42,13 +48,15 @@ export default function EquipmentForm({ equipmentId }: Props) {
 
   useEffect(() => {
     if (equipmentId) {
-      const eq = getEquipmentById(equipmentId);
-      if (eq) setForm({
-        name: eq.name, serialNumber: eq.serialNumber, labName: eq.labName,
-        purchaseDate: eq.purchaseDate, warrantyExpiry: eq.warrantyExpiry,
-        status: eq.status, description: eq.description ?? '',
-        manufacturer: eq.manufacturer ?? '', model: eq.model ?? '',
-        purchaseCost: eq.purchaseCost?.toString() ?? '', location: eq.location ?? '',
+      getEquipmentById(equipmentId).then(eq => {
+        if (eq) setForm({
+          name: eq.name, serialNumber: eq.serialNumber, labName: eq.labName,
+          purchaseDate: toDateInput(eq.purchaseDate),
+          warrantyExpiry: toDateInput(eq.warrantyExpiry),
+          status: eq.status, description: eq.description ?? '',
+          manufacturer: eq.manufacturer ?? '', model: eq.model ?? '',
+          purchaseCost: eq.purchaseCost?.toString() ?? '', location: eq.location ?? '',
+        });
       });
     }
   }, [equipmentId]);
@@ -63,15 +71,19 @@ export default function EquipmentForm({ equipmentId }: Props) {
       return;
     }
     setSaving(true);
-    await new Promise(r => setTimeout(r, 400));
-    const payload = {
-      ...form,
-      purchaseCost: form.purchaseCost ? parseFloat(form.purchaseCost) : undefined,
-    };
-    if (isEdit) updateEquipment(equipmentId, payload);
-    else        addEquipment(payload as Omit<Equipment, 'id' | 'createdAt' | 'updatedAt'>);
-    setSaving(false);
-    router.push('/equipment');
+    try {
+      const payload = {
+        ...form,
+        purchaseCost: form.purchaseCost ? parseFloat(form.purchaseCost) : undefined,
+      };
+      if (isEdit) await updateEquipment(equipmentId, payload);
+      else        await addEquipment(payload as Omit<Equipment, 'id' | 'createdAt' | 'updatedAt'>);
+      router.push('/equipment');
+    } catch (err: any) {
+      setError(err.message || 'Failed to save equipment.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -116,7 +128,7 @@ export default function EquipmentForm({ equipmentId }: Props) {
 
         {/* Section: Manufacturer */}
         <div>
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Manufacturer & Purchase</p>
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Manufacturer &amp; Purchase</p>
           <div className="grid sm:grid-cols-2 gap-4">
             <Field label="Manufacturer">
               <input value={form.manufacturer} onChange={e => set('manufacturer', e.target.value)} placeholder="e.g. Tektronix" className={inputCls} />

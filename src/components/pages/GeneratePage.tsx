@@ -18,7 +18,7 @@ export default function GeneratePage() {
   const [codeType, setCodeType]   = useState<'barcode' | 'qrcode'>('barcode');
   const [labelStyle, setStyle]    = useState<'compact' | 'full'>('full');
 
-  useEffect(() => { setEquipment(getAllEquipment()); }, []);
+  useEffect(() => { getAllEquipment().then(setEquipment); }, []);
   useEffect(() => { if (preselect) setSelected(preselect); }, [preselect]);
 
   const selected = equipment.find(e => e.id === selectedId) ?? null;

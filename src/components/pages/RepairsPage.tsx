@@ -25,6 +25,7 @@ export default function RepairsPage() {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [showForm,  setShowForm]  = useState(!!preId);
   const [filter,    setFilter]    = useState<'all' | RepairStatus>('all');
+  const [saving,    setSaving]    = useState(false);
 
   const [form, setForm] = useState({
     equipmentId:        preId,
@@ -36,35 +37,41 @@ export default function RepairsPage() {
     notes:              '',
   });
 
-  const refresh = () => {
-    setRepairs(getAllRepairs());
-    setEquipment(getAllEquipment());
+  const refresh = async () => {
+    const [rp, eq] = await Promise.all([getAllRepairs(), getAllEquipment()]);
+    setRepairs(rp);
+    setEquipment(eq);
   };
 
   useEffect(() => { refresh(); }, []);
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.equipmentId || !form.problemDescription || !form.technicianName) return;
-    addRepair({ ...form, cost: parseFloat(form.cost) || 0 });
-    setForm({ equipmentId: '', repairDate: new Date().toISOString().split('T')[0], problemDescription: '', technicianName: '', cost: '0', status: 'pending', notes: '' });
-    setShowForm(false);
-    refresh();
+    setSaving(true);
+    try {
+      await addRepair({ ...form, cost: parseFloat(form.cost) || 0 });
+      setForm({ equipmentId: '', repairDate: new Date().toISOString().split('T')[0], problemDescription: '', technicianName: '', cost: '0', status: 'pending', notes: '' });
+      setShowForm(false);
+      await refresh();
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const toggleStatus = (r: RepairRecord) => {
+  const toggleStatus = async (r: RepairRecord) => {
     const next: RepairStatus[] = ['pending', 'in_progress', 'completed'];
-    const idx  = next.indexOf(r.status as RepairStatus);
-    updateRepair(r.id, { status: next[(idx + 1) % 3] });
-    refresh();
+    const idx = next.indexOf(r.status as RepairStatus);
+    await updateRepair(r.id, { status: next[(idx + 1) % 3] });
+    await refresh();
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (!confirm('Delete this repair record?')) return;
-    deleteRepair(id);
-    refresh();
+    await deleteRepair(id);
+    await refresh();
   };
 
   const eqName = (id: string) => equipment.find(e => e.id === id)?.name ?? id;
@@ -146,9 +153,9 @@ export default function RepairsPage() {
                 className="flex-1 py-2.5 rounded-xl border border-white/10 text-slate-400 text-sm hover:bg-white/5 transition-all">
                 Cancel
               </button>
-              <button id="save-repair" type="submit"
-                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-600/25">
-                Save Record
+              <button id="save-repair" type="submit" disabled={saving}
+                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-600/25 disabled:opacity-60">
+                {saving ? 'Saving…' : 'Save Record'}
               </button>
             </div>
           </form>
@@ -188,7 +195,7 @@ export default function RepairsPage() {
                     className="font-semibold text-white text-sm hover:text-blue-300 transition-colors">
                     {eqName(r.equipmentId)}
                   </Link>
-                  <p className="text-xs font-mono text-slate-500 mt-0.5">{r.id} · {r.repairDate}</p>
+                  <p className="text-xs font-mono text-slate-500 mt-0.5">{r.id} · {r.repairDate?.toString().split('T')[0]}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button onClick={() => toggleStatus(r)}
@@ -206,7 +213,7 @@ export default function RepairsPage() {
 
               <div className="flex flex-wrap gap-4 text-xs text-slate-500">
                 <span>👷 {r.technicianName}</span>
-                <span>💰 ₹{r.cost.toLocaleString('en-IN')}</span>
+                <span>💰 ₹{r.cost?.toLocaleString('en-IN')}</span>
                 {r.notes && <span>📝 {r.notes}</span>}
               </div>
             </div>

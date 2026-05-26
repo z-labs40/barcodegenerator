@@ -25,12 +25,11 @@ export default function SignupPage() {
     }
     
     setLoading(true);
-    await new Promise(r => setTimeout(r, 600)); // simulate latency
-    const ok = signup(username, password);
+    const ok = await signup(username, password);
     setLoading(false);
     
     if (ok) {
-      router.push('/scan'); // Viewers are redirected to scan
+      router.push('/login'); 
     } else {
       setError('Username already exists. Please choose another.');
     }

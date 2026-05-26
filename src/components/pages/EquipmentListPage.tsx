@@ -23,7 +23,7 @@ export default function EquipmentListPage() {
   const [labFilter, setLab]       = useState('all');
   const { isAdmin }               = useAuth();
 
-  useEffect(() => { setEquipment(getAllEquipment()); }, []);
+  useEffect(() => { getAllEquipment().then(setEquipment); }, []);
 
   const labs = useMemo(() =>
     ['all', ...Array.from(new Set(equipment.map(e => e.labName)))], [equipment]);
